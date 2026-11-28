@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan your hike</title>
+<style>
+:root{--bg:#eef1ee;--card:#fff;--ink:#1d2a24;--mute:#5d6b63;--line:#cfd8d1;--moss:#2f4a3a;--on:#fff;--ochre:#c9892b;--sel:#e4efe6}
+@media(prefers-color-scheme:dark){:root{--bg:#141b17;--card:#1e2823;--ink:#e8eee9;--mute:#9aa8a0;--line:#34443b;--moss:#7fb392;--on:#10170f;--ochre:#e0a548;--sel:#243a2d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 18px 80px}
+h1,h2{font-family:"Iowan Old Style",Palatino,Georgia,serif;font-weight:700;line-height:1.15;margin:0}
+h1{font-size:clamp(2rem,6vw,3.2rem);color:var(--moss)}
+h2{font-size:1.6rem;margin-bottom:6px}
+.lead,.hint{color:var(--mute);margin:6px 0 20px}
+.steps{display:flex;gap:6px;margin:22px 0 28px}
+.steps i{flex:1;height:5px;border-radius:3px;background:var(--line)}
+.steps i.on{background:var(--moss)}
+.opts{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.opt{display:block;cursor:pointer;background:var(--card);border:2px solid var(--line);border-radius:10px;padding:18px}
+.opt:has(input:checked){border-color:var(--moss);background:var(--sel)}
+.opt:has(input:focus-visible){outline:3px solid var(--ochre)}
+.opt input{margin-right:8px;accent-color:var(--moss)}
+.opt b{font-size:1.1rem}.opt span{display:block;color:var(--mute);font-size:.92rem;margin:2px 0 0 26px}
+ol.rank{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:r}
+ol.rank li{counter-increment:r;display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+ol.rank li::before{content:counter(r);width:28px;height:28px;border-radius:50%;background:var(--moss);color:var(--on);display:grid;place-items:center;font-weight:700;font-size:.9rem}
+ol.rank li span{flex:1;font-weight:600;text-transform:capitalize}
+button{font:inherit;cursor:pointer}
+.mv{width:36px;height:36px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px}
+.mv:hover{border-color:var(--moss)}
+.nav{display:flex;justify-content:space-between;gap:10px;margin-top:28px}
+.btn{padding:12px 24px;border-radius:8px;border:2px solid var(--moss);background:var(--moss);color:var(--on);font-weight:600}
+.btn.ghost{background:none;color:var(--moss)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+.hours{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px}
+.hours output{display:block;font:700 2.6rem/1 "Iowan Old Style",Georgia,serif;color:var(--moss);margin-bottom:14px}
+input[type=range]{width:100%;accent-color:var(--moss)}
+.ticks{display:flex;justify-content:space-between;color:var(--mute);font-size:.85rem}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));margin:14px 0 34px}
+.trip{background:var(--card);border:2px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;text-align:left;padding:0;color:inherit}
+.trip[aria-pressed=true]{border-color:var(--moss);box-shadow:0 0 0 3px var(--moss)}
+.pics{display:grid;grid-template-columns:2fr 1fr;gap:2px;aspect-ratio:16/8;background:var(--line)}
+.pics img{width:100%;height:100%;object-fit:cover;display:block}
+.pics img:first-child{grid-row:1}
+.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h3{margin:0;font:700 1.15rem/1.25 "Iowan Old Style",Georgia,serif}
+.stars{color:var(--ochre);letter-spacing:2px;font-size:1.05rem}
+.stars small{color:var(--mute);letter-spacing:0;font-size:.85rem;margin-left:6px}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tags em{font-style:normal;font-size:.8rem;padding:2px 9px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.tags em.hit{background:var(--sel);color:var(--ink);border-color:var(--moss)}
+.meta{display:flex;justify-content:space-between;margin-top:auto;color:var(--mute);font-size:.9rem}
+.match{font-weight:700;color:var(--moss)}
+.pick{font-weight:600;color:var(--moss)}
+.form{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:10px;max-width:480px}
+.form input{font:inherit;padding:10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.done{background:var(--sel);border:2px solid var(--moss);border-radius:12px;padding:26px}
+.err{color:#b3261e;font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Plan your hike</h1>
+<p class="lead">Tell us what you like and we’ll line up the walks that suit you best.</p>
+<div class="steps" id="steps"><i></i><i></i><i></i><i></i></div>
+<div id="view"></div>
+</main>
+<script>
+// ===== SETTINGS =====
+// Paste your Google Apps Script web-app URL here (see README.md). Leave blank to test without saving.
+const ENDPOINT = "";
+// ====================
+const TRIPS = [{"name":"Brecon Beacons & Pen Y Fan","type":"day","difficulty":5,"tags":["fields","hills","mountains"],"hours":4.0,"id":"brecon-beacons-pen-y-fan","images":["images/brecon-beacons-pen-y-fan-1.jpg","images/brecon-beacons-pen-y-fan-2.jpg"]},{"name":"Cheddar Gorge","type":"day","difficulty":2,"tags":["cliffs","history","valleys","villages"],"hours":4.0,"id":"cheddar-gorge","images":["images/cheddar-gorge-1.jpg","images/cheddar-gorge-2.jpg"]},{"name":"Dorset & Jurassic Coast","type":"day","difficulty":3,"tags":["beaches","cliffs","fields","sea","villages"],"hours":3.0,"id":"dorset-jurassic-coast","images":["images/dorset-jurassic-coast-1.jpg","images/dorset-jurassic-coast-2.jpg"]},{"name":"Cranbourne National Landscape","type":"day","difficulty":1,"tags":["fields","history","villages"],"hours":1.5,"id":"cranbourne-national-landscape","images":["images/cranbourne-national-landscape-1.jpg","images/cranbourne-national-landscape-2.jpg"]},{"name":"Arundel & South Downs","type":"day","difficulty":2,"tags":["fields","hills","history","sea","villages"],"hours":2.0,"id":"arundel-south-downs","images":["images/arundel-south-downs-1.jpg","images/arundel-south-downs-2.jpg"]},{"name":"Wye Valley","type":"day","difficulty":3,"tags":["cliffs","fields","forests","hills","history","valleys","villages"],"hours":2.5,"id":"wye-valley","images":["images/wye-valley-1.jpg","images/wye-valley-2.jpg"]},{"name":"Seven Sisters","type":"day","difficulty":4,"tags":["cliffs","hills","sea"],"hours":2.0,"id":"seven-sisters","images":["images/seven-sisters-1.jpg","images/seven-sisters-2.jpg"]},{"name":"Gower National Landscape","type":"day","difficulty":2,"tags":["beaches","cliffs","history","sea","villages"],"hours":3.0,"id":"gower-national-landscape","images":["images/gower-national-landscape-1.jpg","images/gower-national-landscape-2.jpg"]},{"name":"White Cliffs of Dover","type":"day","difficulty":3,"tags":["cliffs","hills","history","sea"],"hours":1.5,"id":"white-cliffs-of-dover","images":["images/white-cliffs-of-dover-1.jpg","images/white-cliffs-of-dover-2.jpg"]},{"name":"Box Hill, Leith Tower & Surrey Hills","type":"day","difficulty":3,"tags":["fields","forests","hills","villages"],"hours":1.5,"id":"box-hill-leith-tower-surrey-hills","images":["images/box-hill-leith-tower-surrey-hills-1.jpg","images/box-hill-leith-tower-surrey-hills-2.jpg"]},{"name":"Malvern Hills","type":"day","difficulty":3,"tags":["fields","hills","valleys"],"hours":3.0,"id":"malvern-hills","images":["images/malvern-hills-1.jpg","images/malvern-hills-2.jpg"]},{"name":"Cotswolds","type":"day","difficulty":2,"tags":["fields","hills","history","villages"],"hours":2.5,"id":"cotswolds","images":["images/cotswolds-1.jpg","images/cotswolds-2.jpg"]},{"name":"High Weald National Landscape","type":"day","difficulty":1,"tags":["fields","hills","history","villages"],"hours":1.5,"id":"high-weald-national-landscape","images":["images/high-weald-national-landscape-1.jpg","images/high-weald-national-landscape-2.jpg"]},{"name":"Snowdonia","type":"weekend","difficulty":5,"tags":["hills","mountains","valleys"],"id":"snowdonia","images":["images/snowdonia-1.jpg","images/snowdonia-2.jpg"]},{"name":"North York Moors","type":"weekend","difficulty":2,"tags":["beaches","hills","history","sea","villages"],"id":"north-york-moors","images":["images/north-york-moors-1.jpg","images/north-york-moors-2.jpg"]},{"name":"Ben Nevis & Highlands","type":"weekend","difficulty":5,"tags":["hills","mountains","valleys"],"id":"ben-nevis-highlands","images":["images/ben-nevis-highlands-1.jpg","images/ben-nevis-highlands-2.jpg"]},{"name":"Peak District","type":"weekend","difficulty":4,"tags":["fields","hills","mountains","valleys","villages"],"id":"peak-district","images":["images/peak-district-1.jpg","images/peak-district-2.jpg"]},{"name":"Lake District","type":"weekend","difficulty":5,"tags":["fields","hills","mountains","valleys","villages"],"id":"lake-district","images":["images/lake-district-1.jpg","images/lake-district-2.jpg"]},{"name":"Loch Lomond","type":"weekend","difficulty":4,"tags":["hills","mountains","valleys","villages"],"id":"loch-lomond","images":["images/loch-lomond-1.jpg","images/loch-lomond-2.jpg"]}];
+const TAGS = [...new Set(TRIPS.flatMap(t => t.tags))].sort();
+const S = {step:0, types:{day:false, weekend:false}, rank:[...TAGS], hours:3, picked:new Set(), saved:false};
+const $ = s => document.querySelector(s), view = $('#view');
+const cap = s => s[0].toUpperCase() + s.slice(1);
+const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+const label = n => ['','Easy','Gentle','Moderate','Challenging','Strenuous'][n];
+const fmt = h => (h % 1 ? h.toFixed(1) : h) + (h === 1 ? ' hour' : ' hours');
+
+// Which steps are used (hours step only when day trips are chosen)
+const flow = () => S.types.day ? [0,1,2,3] : [0,1,3];
+
+function go(step){ S.step = step; render(); window.scrollTo({top:0}); }
+function next(){ const f = flow(); go(f[f.indexOf(S.step) + 1]); }
+function back(){ const f = flow(); go(f[f.indexOf(S.step) - 1]); }
+
+function score(t){
+  const n = S.rank.length;
+  const best = Array.from({length:5}, (_,i) => n - i).reduce((a,b) => a + b, 0); // weight of your top 5 themes
+  const got = t.tags.reduce((a,k) => a + (n - S.rank.indexOf(k)), 0);
+  return Math.min(100, Math.round(100 * got / best));
+}
+function results(){
+  return TRIPS
+    .filter(t => S.types[t.type] && (t.type === 'weekend' || t.hours <= S.hours))
+    .map(t => ({...t, score: score(t)}))
+    .sort((a,b) => b.score - a.score || a.difficulty - b.difficulty);
+}
+
+function nav(canNext, nextText = 'Continue'){
+  const f = flow(), first = S.step === 0;
+  return `<div class="nav"><button class="btn ghost" id="back" ${first?'style="visibility:hidden"':''}>Back</button>
+  <button class="btn" id="next" ${canNext?'':'disabled'}>${nextText}</button></div>`;
+}
+
+function render(){
+  const f = flow(), pos = f.indexOf(S.step);
+  document.querySelectorAll('#steps i').forEach((el,i) => { el.hidden = i >= f.length; el.classList.toggle('on', i <= pos); });
+  ({0:step0, 1:step1, 2:step2, 3:step3})[S.step]();
+  const b = $('#back'), n = $('#next');
+  if (b) b.onclick = back;
+  if (n && S.step < 3) n.onclick = next;
+}
+
+function step0(){
+  view.innerHTML = `<h2>What kind of trip?</h2><p class="hint">Pick one, or both if you’re undecided.</p>
+  <div class="opts">
+   <label class="opt"><input type="checkbox" data-t="day" ${S.types.day?'checked':''}><b>Day trip</b><span>Leave in the morning, back in the evening.</span></label>
+   <label class="opt"><input type="checkbox" data-t="weekend" ${S.types.weekend?'checked':''}><b>Weekend trip</b><span>Arrive Saturday, hike and return on Sunday.</span></label>
+  </div>${nav(S.types.day||S.types.weekend)}`;
+  view.querySelectorAll('[data-t]').forEach(c => c.onchange = () => { S.types[c.dataset.t] = c.checked; step0(); render(); });
+}
+
+function step1(){
+  view.innerHTML = `<h2>What matters most?</h2><p class="hint">Put the themes in order, with your favourite at the top.</p>
+  <ol class="rank">${S.rank.map((k,i) => `<li><span>${k}</span>
+    <button class="mv" data-i="${i}" data-d="-1" aria-label="Move ${k} up" ${i===0?'disabled':''}>▲</button>
+    <button class="mv" data-i="${i}" data-d="1" aria-label="Move ${k} down" ${i===S.rank.length-1?'disabled':''}>▼</button></li>`).join('')}</ol>${nav(true)}`;
+  view.querySelectorAll('.mv').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i, j = i + +b.dataset.d;
+    [S.rank[i], S.rank[j]] = [S.rank[j], S.rank[i]];
+    step1(); render(); view.querySelector(`.mv[data-i="${j}"][data-d="${b.dataset.d}"]`)?.focus();
+  });
+}
+
+function step2(){
+  view.innerHTML = `<h2>How far will you travel?</h2><p class="hint">Longest one-way journey for a day trip.</p>
+  <div class="hours"><output id="out">${fmt(S.hours)}</output>
+   <input type="range" id="hrs" min="1" max="4" step="0.5" value="${S.hours}" aria-label="Travel hours">
+   <div class="ticks"><span>1 hour</span><span>4 hours</span></div></div>${nav(true)}`;
+  $('#hrs').oninput = e => { S.hours = +e.target.value; $('#out').textContent = fmt(S.hours); };
+}
+
+function card(t, i){
+  const top = S.rank.slice(0, 3);
+  return `<button class="trip" data-id="${t.id}" aria-pressed="${S.picked.has(t.id)}">
+   <div class="pics"><img src="${t.images[0]}" alt="${t.name}" loading="lazy"><img src="${t.images[1]}" alt="" loading="lazy"></div>
+   <div class="body"><h3>${t.name}</h3>
+    <div class="stars" aria-label="Difficulty ${t.difficulty} of 5">${stars(t.difficulty)}<small>${label(t.difficulty)}</small></div>
+    <div class="tags">${t.tags.map(k => `<em class="${top.includes(k)?'hit':''}">${k}</em>`).join('')}</div>
+    <div class="meta"><span>${t.type==='day' ? fmt(t.hours) + ' away' : 'Overnight stay'}</span><span class="match">${t.score}% match</span></div>
+    <span class="pick">${S.picked.has(t.id) ? '✓ Selected' : 'Tap to select'}</span></div></button>`;
+}
+
+function step3(){
+  const r = results(), sec = (type, title) => {
+    const l = r.filter(t => t.type === type);
+    return l.length ? `<h2 style="margin-top:18px">${title}</h2><div class="grid">${l.map(card).join('')}</div>` : '';
+  };
+  if (S.saved) return done();
+  view.innerHTML = `<h2>Your best matches</h2><p class="hint">Ordered by your priorities. Select every trip you’d like to do.</p>
+  ${r.length ? sec('day','Day trips') + sec('weekend','Weekend trips') : '<p>No day trips fit that travel time. Go back and allow a longer journey.</p>'}
+  <div class="form"><b id="count">${S.picked.size} selected</b>
+   <input id="nm" placeholder="Your name (optional)" autocomplete="name">
+   <button class="btn" id="save" ${S.picked.size?'':'disabled'}>Save my choices</button><span class="err" id="err"></span></div>
+  <div class="nav"><button class="btn ghost" id="back">Back</button></div>`;
+  view.querySelectorAll('.trip').forEach(c => c.onclick = () => {
+    const id = c.dataset.id; S.picked.has(id) ? S.picked.delete(id) : S.picked.add(id);
+    const on = S.picked.has(id); c.setAttribute('aria-pressed', on); c.querySelector('.pick').textContent = on ? '✓ Selected' : 'Tap to select';
+    $('#count').textContent = S.picked.size + ' selected'; $('#save').disabled = !S.picked.size;
+  });
+  $('#save').onclick = save;
+}
+
+async function save(){
+  const btn = $('#save'); btn.disabled = true; btn.textContent = 'Saving…';
+  const rs = results();
+  const payload = {
+    submitted: new Date().toISOString(), name: $('#nm').value.trim(),
+    tripTypes: Object.keys(S.types).filter(k => S.types[k]).join(' + '),
+    maxHours: S.types.day ? S.hours : '', ranking: S.rank.join(' > '),
+    selected: TRIPS.filter(t => S.picked.has(t.id)).map(t => t.name).join('; '),
+    topMatch: rs[0]?.name || ''
+  };
+  try {
+    if (ENDPOINT) await fetch(ENDPOINT, {method:'POST', mode:'no-cors', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify(payload)});
+    else console.log('Demo mode (no ENDPOINT set):', payload);
+    S.saved = true; done();
+  } catch (e) {
+    $('#err').textContent = 'Could not save. Check your connection and try again.'; btn.disabled = false; btn.textContent = 'Save my choices';
+  }
+}
+
+function done(){
+  const names = TRIPS.filter(t => S.picked.has(t.id)).map(t => `<li>${t.name}</li>`).join('');
+  view.innerHTML = `<div class="done"><h2>Choices saved</h2><p>Thanks${$('#nm')?.value ? ', ' + $('#nm').value : ''}. You picked:</p><ul>${names}</ul>
+  ${ENDPOINT ? '' : '<p class="hint">Demo mode: nothing was sent because no ENDPOINT is set yet.</p>'}
+  <button class="btn ghost" id="again">Start again</button></div>`;
+  $('#again').onclick = () => { S.picked.clear(); S.saved = false; go(0); };
+}
+render();
+</script>
+</body>
+</html>
